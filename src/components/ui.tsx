@@ -91,15 +91,18 @@ export function GhostButton({
   icon,
   color = C.textDim,
   style,
+  testID,
 }: {
   label: string;
   onPress: () => void;
   icon?: React.ReactNode;
   color?: string;
   style?: ViewStyle;
+  testID?: string;
 }) {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       style={({ pressed }) => [styles.ghostBtn, pressed && { opacity: 0.7 }, style]}
     >
@@ -123,7 +126,7 @@ export function FlowHeader({
   return (
     <View style={styles.flowHeader}>
       {onBack ? (
-        <Pressable onPress={onBack} hitSlop={10} style={styles.iconBtn}>
+        <Pressable testID="flow-back" onPress={onBack} hitSlop={10} style={styles.iconBtn}>
           <ArrowLeftIcon size={20} color={C.textDim} />
         </Pressable>
       ) : (
@@ -133,7 +136,7 @@ export function FlowHeader({
         <Text style={styles.flowTitle}>{title}</Text>
         {step ? <Text style={styles.flowStep}>{step}</Text> : null}
       </View>
-      <Pressable onPress={onClose} hitSlop={10} style={styles.iconBtn}>
+      <Pressable testID="flow-close" onPress={onClose} hitSlop={10} style={styles.iconBtn}>
         <CloseIcon size={18} color={C.textFaint} />
       </Pressable>
     </View>

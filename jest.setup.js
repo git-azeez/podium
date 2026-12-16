@@ -1,6 +1,20 @@
 /* eslint-disable no-undef */
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
+// RN's Animated falls back to the JS driver under Jest (no native animated module),
+// so FadeIn/SkillBar opacity ticks land outside act. Known-benign; keep all other errors visible.
+const originalConsoleError = console.error;
+console.error = (...args) => {
+  if (
+    typeof args[0] === 'string' &&
+    args[0].includes('An update to %s inside a test was not wrapped in act') &&
+    args[1] === 'Animated(View)'
+  ) {
+    return;
+  }
+  originalConsoleError(...args);
+};
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );

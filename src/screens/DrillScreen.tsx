@@ -5,6 +5,8 @@ import * as Haptics from 'expo-haptics';
 import { C, F, radius, t } from '../theme';
 import { Prompt, phrasesFor } from '../data';
 import { FlowHeader, PrimaryButton, Tag } from '../components/ui';
+import ExampleSheet from '../components/ExampleSheet';
+import { exampleFor } from '../examples';
 import { BoltIcon, CheckIcon } from '../components/icons';
 
 export interface DrillResult {
@@ -25,6 +27,7 @@ const RING = 92;
 export default function DrillScreen({ prompt, onClose, onShuffle, onLock }: Props) {
   const [words, setWords] = useState('');
   const [left, setLeft] = useState(LIMIT);
+  const [showExample, setShowExample] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -58,11 +61,16 @@ export default function DrillScreen({ prompt, onClose, onShuffle, onLock }: Prop
         <View style={styles.thoughtCard}>
           <View style={styles.thoughtTop}>
             <Tag text="THE TANGLED THOUGHT" color={C.mint} />
-            <Pressable onPress={onShuffle} hitSlop={8} style={styles.shuffleBtn}>
-              <Text style={styles.shuffleText}>New thought</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable testID="drill-example" onPress={() => setShowExample(true)} hitSlop={8} style={styles.shuffleBtn}>
+                <Text style={styles.shuffleText}>See example</Text>
+              </Pressable>
+              <Pressable onPress={onShuffle} hitSlop={8} style={styles.shuffleBtn}>
+                <Text style={styles.shuffleText}>New thought</Text>
+              </Pressable>
+            </View>
           </View>
-          <Text style={styles.thoughtText}>“{prompt.text}”</Text>
+          <Text testID="drill-thought" style={styles.thoughtText}>“{prompt.text}”</Text>
           <View style={styles.challengeRow}>
             <BoltIcon size={14} color={C.amber} />
             <Text style={styles.challengeText}>{prompt.hint}</Text>
@@ -131,6 +139,7 @@ export default function DrillScreen({ prompt, onClose, onShuffle, onLock }: Prop
         />
         <View style={{ height: 30 }} />
       </ScrollView>
+      <ExampleSheet example={showExample ? exampleFor('drill') : null} onClose={() => setShowExample(false)} />
     </View>
   );
 }

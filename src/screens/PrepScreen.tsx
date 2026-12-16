@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, StyleSheet } from 'react-native';
 import { C, F, fmtClock, radius, t } from '../theme';
 import { Framework, Prompt, phrasesFor } from '../data';
-import { Card, FlowHeader, PrimaryButton, SectionLabel, Tag } from '../components/ui';
+import { Card, FlowHeader, GhostButton, PrimaryButton, SectionLabel, Tag } from '../components/ui';
+import ExampleSheet from '../components/ExampleSheet';
+import { exampleFor } from '../examples';
 import { MicIcon } from '../components/icons';
 
 interface Props {
@@ -20,6 +22,7 @@ export default function PrepScreen({ prompt, framework, targetSec, onBack, onClo
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [dump, setDump] = useState('');
   const [prepSec, setPrepSec] = useState(0);
+  const [showExample, setShowExample] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -46,6 +49,14 @@ export default function PrepScreen({ prompt, framework, targetSec, onBack, onClo
             Think time {fmtClock(prepSec)} · {filled}/{framework.slots.length} beats noted · target {fmtClock(targetSec)}
           </Text>
         </View>
+
+        <GhostButton
+          testID="prep-example"
+          label="See a worked example"
+          color={C.violetBright}
+          onPress={() => setShowExample(true)}
+          style={{ marginTop: 12 }}
+        />
 
         <SectionLabel>Empty your head first — fragments, not sentences</SectionLabel>
         <TextInput
@@ -110,6 +121,7 @@ export default function PrepScreen({ prompt, framework, targetSec, onBack, onClo
         />
         <View style={{ height: 30 }} />
       </ScrollView>
+      <ExampleSheet example={showExample ? exampleFor(framework.id) : null} onClose={() => setShowExample(false)} />
     </View>
   );
 }

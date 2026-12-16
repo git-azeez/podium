@@ -292,8 +292,8 @@ function Shell() {
           {toast.actionLabel && (
             <Pressable
               onPress={() => {
-                toast.onAction?.();
                 setToast(null);
+                toast.onAction?.();
               }}
               hitSlop={8}
             >

@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { C, F, radius, t } from '../theme';
 import { CATEGORIES, FRAMEWORKS, Prompt, PromptKind, frameworkById, randomPrompt } from '../data';
-import { Card, Chip, FlowHeader, PrimaryButton, SectionLabel, Tag } from '../components/ui';
+import { Card, Chip, FlowHeader, GhostButton, PrimaryButton, SectionLabel, Tag } from '../components/ui';
+import ExampleSheet from '../components/ExampleSheet';
+import { exampleFor } from '../examples';
 import { ShuffleIcon } from '../components/icons';
 
 export interface SetupConfig {
@@ -30,6 +32,7 @@ export default function SetupScreen({ mode, initialPrompt, initialFrameworkId, d
   const [targetSec, setTargetSec] = useState(
     DURATIONS.includes(defaultTargetSec) ? defaultTargetSec : 90
   );
+  const [showExample, setShowExample] = useState(false);
 
   const shuffle = (cat?: string) => {
     setCategory(cat);
@@ -61,7 +64,7 @@ export default function SetupScreen({ mode, initialPrompt, initialFrameworkId, d
             <Tag text={prompt.kind === 'question' ? 'QUESTION' : 'TOPIC'} color={prompt.kind === 'question' ? C.coral : C.cyan} />
             <Tag text={prompt.category.toUpperCase()} color={C.violetBright} />
           </View>
-          <Text style={styles.promptText}>{prompt.text}</Text>
+          <Text testID="setup-prompt" style={styles.promptText}>{prompt.text}</Text>
           <Text style={[t.small, { marginTop: 10, color: C.textDim }]}>{prompt.hint}</Text>
         </Card>
 
@@ -114,12 +117,20 @@ export default function SetupScreen({ mode, initialPrompt, initialFrameworkId, d
         </Text>
 
         <View style={{ height: 24 }} />
+        <GhostButton
+          testID="setup-example"
+          label={`See a worked ${frameworkById(frameworkId).name} example`}
+          color={C.violetBright}
+          onPress={() => setShowExample(true)}
+          style={{ marginBottom: 12 }}
+        />
         <PrimaryButton
           label={`Break down with ${frameworkById(frameworkId).name}`}
           onPress={() => onNext({ prompt, frameworkId, targetSec })}
         />
         <View style={{ height: 30 }} />
       </ScrollView>
+      <ExampleSheet example={showExample ? exampleFor(frameworkId) : null} onClose={() => setShowExample(false)} />
     </View>
   );
 }

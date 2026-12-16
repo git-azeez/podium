@@ -9,7 +9,7 @@ beforeEach(async () => {
 });
 
 async function openApp() {
-  render(<App />);
+  await render(<App />);
   await waitFor(() => expect(screen.getByText('Articulate drill')).toBeTruthy());
 }
 
@@ -71,7 +71,8 @@ describe('Podium end-to-end flows', () => {
   });
 
   it('completes the talk loop with mic denied: setup → prep → timer speak → review → log → progress', async () => {
-    await openApp();
+    await render(<App />);
+    await waitFor(() => expect(screen.getByText('Impromptu')).toBeTruthy());
 
     await fireEvent.press(screen.getByText('Impromptu'));
     await waitFor(() => expect(screen.getByText('Set the stage')).toBeTruthy());

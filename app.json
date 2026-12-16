@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.podium.speak",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#14101F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,7 +34,25 @@
         }
       ],
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 37,
+            "targetSdkVersion": 36,
+            "minSdkVersion": 24,
+            "buildToolsVersion": "37.0.0",
+            "ndkVersion": "27.1.12297006",
+            "usesCleartextTraffic": false,
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "hermesEnabled": true
+          }
+        }
+      ],
+      "./plugins/withAndroidHardening"
     ]
   }
 }
