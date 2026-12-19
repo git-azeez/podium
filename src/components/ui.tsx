@@ -13,8 +13,8 @@ import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-na
 import { C, F, radius, shadow, t } from '../theme';
 import { ArrowLeftIcon, CloseIcon } from './icons';
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle | ViewStyle[] }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, style, testID }: { children: React.ReactNode; style?: ViewStyle | ViewStyle[]; testID?: string }) {
+  return <View testID={testID} style={[styles.card, style]}>{children}</View>;
 }
 
 export function SectionLabel({ children, right }: { children: string; right?: React.ReactNode }) {

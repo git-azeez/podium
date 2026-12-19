@@ -15,7 +15,7 @@ async function openApp() {
 
 const tick = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
-describe('Podium end-to-end flows', () => {
+describe('Voxrep end-to-end flows', () => {
   it('opens populated with seeded records and the three arenas', async () => {
     await openApp();
     expect(screen.getByText('Train the gap between thinking and saying.')).toBeTruthy();

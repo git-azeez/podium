@@ -5,10 +5,13 @@ import {
   computeScore,
   currentStreak,
   dayKey,
+  recordOpenDay,
   skillAverages,
   todayMinutes,
   totalMinutes,
 } from '../src/store';
+import { MeterSample, analyzeAudio } from '../src/analysis';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FRAMEWORKS, ONE_LINER, frameworkById, phrasesFor, promptById, randomPrompt } from '../src/data';
 import { C, fmtClock, scoreTone } from '../src/theme';
 import { EXAMPLES, exampleFor } from '../src/examples';
@@ -73,29 +76,31 @@ describe('computeScore', () => {
 });
 
 describe('streaks and minutes', () => {
-  it('counts consecutive days ending today', () => {
-    const sessions = [mk({ dateISO: daysAgoISO(0) }), mk({ dateISO: daysAgoISO(1) }), mk({ dateISO: daysAgoISO(2) })];
-    expect(currentStreak(sessions)).toBe(3);
+  const openDaysAgo = (n: number) => dayKey(daysAgoISO(n));
+
+  it('counts consecutive open days ending today', () => {
+    expect(currentStreak([openDaysAgo(0), openDaysAgo(1), openDaysAgo(2)])).toBe(3);
+  });
+
+  it('first day of use is a streak of one', () => {
+    expect(currentStreak([openDaysAgo(0)])).toBe(1);
   });
 
   it('survives a missing today by starting from yesterday', () => {
-    const sessions = [mk({ dateISO: daysAgoISO(1) }), mk({ dateISO: daysAgoISO(2) })];
-    expect(currentStreak(sessions)).toBe(2);
+    expect(currentStreak([openDaysAgo(1), openDaysAgo(2)])).toBe(2);
   });
 
   it('stops at a gap', () => {
-    const sessions = [mk({ dateISO: daysAgoISO(0) }), mk({ dateISO: daysAgoISO(1) }), mk({ dateISO: daysAgoISO(3) })];
-    expect(currentStreak(sessions)).toBe(2);
+    expect(currentStreak([openDaysAgo(0), openDaysAgo(1), openDaysAgo(3)])).toBe(2);
   });
 
-  it('is zero for an empty library or only-old takes', () => {
+  it('is zero for no opens or only-old opens', () => {
     expect(currentStreak([])).toBe(0);
-    expect(currentStreak([mk({ dateISO: daysAgoISO(3) })])).toBe(0);
+    expect(currentStreak([openDaysAgo(3)])).toBe(0);
   });
 
-  it('counts multiple takes on one day once for the streak', () => {
-    const sessions = [mk({ dateISO: daysAgoISO(0) }), mk({ dateISO: daysAgoISO(0) })];
-    expect(currentStreak(sessions)).toBe(1);
+  it('counts duplicate opens of one day once', () => {
+    expect(currentStreak([openDaysAgo(0), openDaysAgo(0)])).toBe(1);
   });
 
   it('sums only today for todayMinutes and everything for totalMinutes', () => {
@@ -257,5 +262,106 @@ describe('worked examples coverage and integrity', () => {
         || [...Array(12)].some((_, i) => promptById(`d${i + 1}`)?.text === ex.promptText);
       expect(match).toBe(true);
     }
+  });
+});
+describe('open-day streak persistence', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it('records today on first open and persists it', async () => {
+    const days = await recordOpenDay();
+    expect(days).toEqual([dayKey(new Date().toISOString())]);
+    const raw = await AsyncStorage.getItem('voxrep.opendays.v1');
+    expect(JSON.parse(raw as string)).toEqual(days);
+  });
+
+  it('does not duplicate the same day on repeat opens', async () => {
+    await recordOpenDay();
+    const days = await recordOpenDay();
+    expect(days.length).toBe(1);
+    expect(currentStreak(days)).toBe(1);
+  });
+
+  it('builds a real day-by-day streak from stored opens', async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    await AsyncStorage.setItem('voxrep.opendays.v1', JSON.stringify([dayKey(yesterday.toISOString())]));
+    const days = await recordOpenDay();
+    expect(currentStreak(days)).toBe(2);
+  });
+});
+
+describe('audio analysis', () => {
+  const meter = (dbAt: (t: number) => number, sec: number): MeterSample[] => {
+    const out: MeterSample[] = [];
+    for (let i = 0; i <= sec * 10; i++) {
+      const t = i / 10;
+      out.push({ t, db: dbAt(t) });
+    }
+    return out;
+  };
+
+  it('reports steady speech as clean with a good cue', () => {
+    const a = analyzeAudio(meter(() => -20, 30), 30);
+    expect(a).not.toBeNull();
+    expect(a!.voicedPct).toBe(100);
+    expect(a!.pauseCount).toBe(0);
+    expect(a!.variationDb).toBe(0);
+    expect(a!.cues[0].tone).toBe('good');
+  });
+
+  it('detects a long mid-take pause and coaches it', () => {
+    const a = analyzeAudio(meter((t) => (t >= 10 && t < 14 ? -60 : -20), 30), 30);
+    expect(a!.pauseCount).toBe(1);
+    expect(a!.longestPauseSec).toBe(4);
+    expect(a!.cues.some((c) => c.tone === 'fix' && /longest 4s/.test(c.text))).toBe(true);
+  });
+
+  it('flags a take that is mostly silence', () => {
+    const a = analyzeAudio(meter((t) => (t <= 5 ? -20 : -60), 30), 30);
+    expect(a!.voicedPct).toBeLessThan(55);
+    expect(a!.pauseCount).toBe(0);
+    expect(a!.cues.some((c) => c.tone === 'fix' && /Only \d+%/.test(c.text))).toBe(true);
+  });
+
+  it('does not count leading silence as a pause', () => {
+    const a = analyzeAudio(meter((t) => (t < 3 ? -60 : -20), 20), 20);
+    expect(a!.pauseCount).toBe(0);
+    expect(a!.longestPauseSec).toBe(0);
+  });
+
+  it('counts several pauses and names the longest', () => {
+    const inPause = (t: number) => (t >= 5 && t < 7) || (t >= 12 && t < 14) || (t >= 20 && t < 22);
+    const a = analyzeAudio(meter((t) => (inPause(t) ? -60 : -20), 30), 30);
+    expect(a!.pauseCount).toBe(3);
+    expect(a!.longestPauseSec).toBe(2);
+    expect(a!.cues.some((c) => c.tone === 'fix')).toBe(true);
+  });
+
+  it('warns when the average level is too quiet', () => {
+    const a = analyzeAudio(meter(() => -42, 20), 20);
+    expect(a!.avgDb).toBe(-42);
+    expect(a!.cues.some((c) => c.tone === 'warn' && /quiet/.test(c.text))).toBe(true);
+  });
+
+  it('warns when peaks sit on top of the mic', () => {
+    const a = analyzeAudio(meter(() => -1, 20), 20);
+    expect(a!.peakDb).toBe(-1);
+    expect(a!.cues.some((c) => c.tone === 'warn' && /clip/.test(c.text))).toBe(true);
+  });
+
+  it('warns on wide volume swings', () => {
+    const a = analyzeAudio(meter((t) => (Math.floor(t) % 2 === 0 ? -10 : -30), 20), 20);
+    expect(a!.variationDb).toBe(10);
+    expect(a!.cues.some((c) => c.tone === 'warn' && /swung/.test(c.text))).toBe(true);
+  });
+
+  it('returns null for too few samples, dead mic, or near-zero takes', () => {
+    expect(analyzeAudio(meter(() => -20, 1), 1)).toBeNull();
+    expect(analyzeAudio(meter(() => -160, 30), 30)).toBeNull();
+    expect(analyzeAudio(meter(() => -60, 30), 30)).toBeNull();
+    expect(analyzeAudio(meter(() => -20, 30), 2)).toBeNull();
+    expect(analyzeAudio([], 30)).toBeNull();
   });
 });

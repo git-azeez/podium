@@ -4,13 +4,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path, Circle, Line, Text as SvgText, Defs, LinearGradient as SvgGrad, Stop } from 'react-native-svg';
 import { C, F, fmtDate, scoreTone, shadow, skillColors, t } from '../theme';
 import { CATEGORIES } from '../data';
-import { Session, Settings, avgScore, currentStreak, skillAverages, totalMinutes } from '../store';
+import { Session, Settings, avgScore, skillAverages, totalMinutes } from '../store';
 import { Card, Chip, ProgressBar, SectionLabel, SkillBar, Stepper } from '../components/ui';
 import { FlameIcon } from '../components/icons';
 
 interface Props {
   sessions: Session[];
   settings: Settings;
+  streak: number;
   onSettings: (s: Settings) => void;
 }
 
@@ -69,8 +70,7 @@ function TrendChart({ sessions }: { sessions: Session[] }) {
   );
 }
 
-export default function ProgressScreen({ sessions, settings, onSettings }: Props) {
-  const streak = currentStreak(sessions);
+export default function ProgressScreen({ sessions, settings, streak, onSettings }: Props) {
   const totalMin = totalMinutes(sessions);
   const avg = avgScore(sessions);
   const best = sessions.reduce((m, s) => Math.max(m, s.score), 0);
@@ -96,7 +96,7 @@ export default function ProgressScreen({ sessions, settings, onSettings }: Props
             {streak === 0
               ? 'The stage is cold. One take lights it up.'
               : streak < 3
-              ? 'Momentum is building. Keep the stage warm.'
+              ? 'Momentum is building. Show up tomorrow to keep it.'
               : 'A real streak. Your voice is getting reps.'}
           </Text>
         </View>

@@ -20,11 +20,14 @@ import {
   Settings,
   DEFAULT_SETTINGS,
   computeScore,
+  currentStreak,
   loadSessions,
   loadSettings,
+  recordOpenDay,
   saveSessions,
   saveSettings,
 } from './src/store';
+import { AudioAnalysis } from './src/analysis';
 import { injectWebScrollbar } from './src/components/ui';
 import { ChartIcon, HomeIcon, MicIcon, StackIcon } from './src/components/icons';
 import SessionDetail from './src/components/SessionDetail';
@@ -53,6 +56,7 @@ type Flow =
       spokenSec: number;
       audioUri?: string;
       recorded: boolean;
+      analysis?: AudioAnalysis | null;
     };
 
 interface Toast {
@@ -76,6 +80,7 @@ function Shell() {
   const insets = useSafeAreaInsets();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [openDays, setOpenDays] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
   const [flow, setFlow] = useState<Flow | null>(null);
@@ -95,9 +100,10 @@ function Shell() {
   useEffect(() => {
     injectWebScrollbar();
     (async () => {
-      const [s, cfg] = await Promise.all([loadSessions(), loadSettings()]);
+      const [s, cfg, days] = await Promise.all([loadSessions(), loadSettings(), recordOpenDay()]);
       setSessions(s);
       setSettings(cfg);
+      setOpenDays(days);
       setReady(true);
     })();
   }, []);
@@ -142,6 +148,7 @@ function Shell() {
       rubric,
       fillers,
       score: computeScore(rubric, fillers),
+      analysis: flow.analysis ?? undefined,
     };
     persist([session, ...sessionsRef.current]);
     setFlow(null);
@@ -182,7 +189,7 @@ function Shell() {
         <View style={styles.splashLogo}>
           <MicIcon size={26} color="#FFF" strokeWidth={2.2} />
         </View>
-        <Text style={styles.splashText}>PODIUM</Text>
+        <Text style={styles.splashText}>VOXREP</Text>
       </View>
     );
   }
@@ -258,6 +265,7 @@ function Shell() {
               spokenSec: flow.spokenSec,
               audioUri: flow.audioUri,
               recorded: flow.recorded,
+              analysis: flow.analysis ?? undefined,
             }}
             onClose={() => setFlow(null)}
             onSave={handleSave}
@@ -277,9 +285,9 @@ function Shell() {
         ) : (
           <FadeIn k={tab}>
             {tab === 'home' && (
-              <HomeScreen sessions={sessions} settings={settings} onStart={startFlow} onOpenSession={setDetail} />
+              <HomeScreen sessions={sessions} settings={settings} streak={currentStreak(openDays)} onStart={startFlow} onOpenSession={setDetail} />
             )}
-            {tab === 'progress' && <ProgressScreen sessions={sessions} settings={settings} onSettings={updateSettings} />}
+            {tab === 'progress' && <ProgressScreen sessions={sessions} settings={settings} streak={currentStreak(openDays)} onSettings={updateSettings} />}
             {tab === 'history' && <HistoryScreen sessions={sessions} onDelete={handleDelete} onOpen={setDetail} />}
           </FadeIn>
         )}

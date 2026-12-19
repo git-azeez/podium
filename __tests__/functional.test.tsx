@@ -2,6 +2,10 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import App from '../App';
+import ReviewScreen from '../src/screens/ReviewScreen';
+import SessionDetail from '../src/components/SessionDetail';
+import { frameworkById, promptById } from '../src/data';
+import { Session } from '../src/store';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -220,4 +224,78 @@ describe('Functional: worked examples follow the selected framework', () => {
     expect(screen.getByText(/WHY IT WORKS/i)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('example-close'));
   });
+});
+describe('Functional: real streaks and audio analysis', () => {
+  it('shows a streak of one on first open, independent of seeded history', async () => {
+    await openApp();
+    expect(screen.getByText('1 day')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-progress'));
+    await waitFor(() => expect(screen.getByText('The arc')).toBeTruthy());
+    expect(screen.getByText('1 day')).toBeTruthy();
+    expect(screen.getByText('Momentum is building. Show up tomorrow to keep it.')).toBeTruthy();
+  }, 20000);
+
+  const ANALYSIS = {
+    voicedSec: 24,
+    silenceSec: 6,
+    voicedPct: 80,
+    pauseCount: 2,
+    longestPauseSec: 3.1,
+    avgDb: -22,
+    peakDb: -8,
+    variationDb: 4.2,
+    cues: [
+      { tone: 'fix' as const, text: '2 long pauses (longest 3.1s). Pause between beats, not inside a sentence — mid-sentence silence reads as searching for the word.' },
+      { tone: 'good' as const, text: 'Continuous flow — 80% voiced time with no long dead air.' },
+    ],
+  };
+
+  it('shows the audio analysis panel when reviewing a recorded take', async () => {
+    await render(
+      <ReviewScreen
+        draft={{
+          prompt: promptById('q12')!,
+          framework: frameworkById('prep'),
+          notes: { point: 'Remote-first, office-optional.' },
+          targetSec: 90,
+          spokenSec: 30,
+          recorded: true,
+          audioUri: 'file:///tmp/voxrep-test.m4a',
+          analysis: ANALYSIS,
+        }}
+        onClose={() => {}}
+        onSave={() => {}}
+      />
+    );
+    await waitFor(() => expect(screen.getByTestId('audio-analysis')).toBeTruthy());
+    expect(screen.getByText('AUDIO ANALYSIS')).toBeTruthy();
+    expect(screen.getByText('80%')).toBeTruthy();
+    expect(screen.getByText('3.1s')).toBeTruthy();
+    expect(screen.getByText(/2 long pauses \(longest 3\.1s\)/)).toBeTruthy();
+  }, 20000);
+
+  it('keeps the analysis visible on a saved take detail', async () => {
+    const session: Session = {
+      id: 's-analysis',
+      dateISO: new Date().toISOString(),
+      promptId: 'q12',
+      promptText: 'Should teams be remote-first?',
+      promptKind: 'question',
+      category: 'Work',
+      frameworkId: 'prep',
+      frameworkName: 'PREP',
+      notes: { point: 'Remote-first, office-optional.' },
+      targetSec: 90,
+      spokenSec: 30,
+      recorded: true,
+      audioUri: 'file:///tmp/voxrep-test.m4a',
+      rubric: { structure: 7, clarity: 7, confidence: 6, delivery: 6 },
+      fillers: 2,
+      score: 62,
+      analysis: ANALYSIS,
+    };
+    await render(<SessionDetail session={session} onClose={() => {}} onUpdate={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('audio-analysis')).toBeTruthy());
+    expect(screen.getByText('±4.2 dB')).toBeTruthy();
+  }, 20000);
 });

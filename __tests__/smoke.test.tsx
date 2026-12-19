@@ -100,7 +100,7 @@ describe('Smoke: the app boots and every surface opens', () => {
 
   it('persists the seeded library on first boot', async () => {
     await openApp();
-    expect(await AsyncStorage.getItem('podium.seeded.v1')).toBe('1');
+    expect(await AsyncStorage.getItem('voxrep.seeded.v1')).toBe('1');
     const stored = await loadSessions();
     expect(stored.length).toBe(7);
   });

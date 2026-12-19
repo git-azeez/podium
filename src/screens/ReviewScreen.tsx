@@ -5,6 +5,8 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { C, F, fmtClock, skillColors, t } from '../theme';
 import { Framework, Prompt } from '../data';
 import { Rubric, computeScore } from '../store';
+import { AudioAnalysis } from '../analysis';
+import AnalysisPanel from '../components/AnalysisPanel';
 import { Card, FlowHeader, PrimaryButton, ProgressBar, ScoreRing, SectionLabel, Stepper, Tag } from '../components/ui';
 import { PauseIcon, PlayIcon } from '../components/icons';
 
@@ -16,6 +18,7 @@ export interface ReviewDraft {
   spokenSec: number;
   audioUri?: string;
   recorded: boolean;
+  analysis?: AudioAnalysis | null;
 }
 
 interface Props {
@@ -99,6 +102,13 @@ export default function ReviewScreen({ draft, onClose, onSave }: Props) {
                 Listen once for structure, once for filler words. Be honest, not harsh.
               </Text>
             </Card>
+          </>
+        ) : null}
+
+        {draft.analysis ? (
+          <>
+            <SectionLabel>Audio analysis</SectionLabel>
+            <AnalysisPanel analysis={draft.analysis} />
           </>
         ) : null}
 

@@ -12,6 +12,7 @@ import {
 } from 'expo-audio';
 import { C, F, fmtClock, shadow, t } from '../theme';
 import { Framework, Prompt } from '../data';
+import { AudioAnalysis, MeterSample, analyzeAudio } from '../analysis';
 import { FlowHeader, GhostButton, Tag, Waveform } from '../components/ui';
 import { CheckIcon, MicIcon, PauseIcon, PlayIcon, StopIcon } from '../components/icons';
 
@@ -19,6 +20,7 @@ export interface SpeakResult {
   spokenSec: number;
   audioUri?: string;
   recorded: boolean;
+  analysis?: AudioAnalysis | null;
 }
 
 interface Props {
@@ -48,6 +50,8 @@ export default function SpeakScreen({ prompt, framework, notes, targetSec, onBac
   const [finishing, setFinishing] = useState(false);
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const meteringRef = useRef<number | undefined>(undefined);
+  const samplesRef = useRef<MeterSample[]>([]);
+  const elapsedRef = useRef(0);
 
   useEffect(() => {
     meteringRef.current = recState.metering;
@@ -79,6 +83,8 @@ export default function SpeakScreen({ prompt, framework, notes, targetSec, onBac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const useMic = mic === 'ready' && !timerOnly;
+
   useEffect(() => {
     if (phase !== 'running') {
       if (tickRef.current) clearInterval(tickRef.current);
@@ -86,9 +92,12 @@ export default function SpeakScreen({ prompt, framework, notes, targetSec, onBac
       return;
     }
     tickRef.current = setInterval(() => {
-      setElapsed((e) => e + 0.1);
+      const t = Math.round((elapsedRef.current + 0.1) * 10) / 10;
+      elapsedRef.current = t;
+      setElapsed(t);
       const m = meteringRef.current;
       if (typeof m === 'number' && m > -160) {
+        if (useMic) samplesRef.current.push({ t, db: m });
         setLevel(Math.max(0.05, Math.min(1, (m + 55) / 50)));
       } else {
         const time = Date.now() / 1000;
@@ -99,9 +108,7 @@ export default function SpeakScreen({ prompt, framework, notes, targetSec, onBac
       if (tickRef.current) clearInterval(tickRef.current);
       tickRef.current = null;
     };
-  }, [phase]);
-
-  const useMic = mic === 'ready' && !timerOnly;
+  }, [phase, useMic]);
 
   const start = async () => {
     if (useMic) {
@@ -155,7 +162,9 @@ export default function SpeakScreen({ prompt, framework, notes, targetSec, onBac
       } catch {}
     }
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    onFinish({ spokenSec: Math.round(elapsed), audioUri: uri, recorded });
+    const spokenSec = Math.round(elapsed);
+    const analysis = recorded ? analyzeAudio(samplesRef.current, spokenSec) : null;
+    onFinish({ spokenSec, audioUri: uri, recorded, analysis });
   };
 
   const frac = Math.min(1, elapsed / targetSec);

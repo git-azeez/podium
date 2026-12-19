@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Podium",
-    "slug": "podium",
-    "version": "1.0.0",
+    "name": "Voxrep",
+    "slug": "voxrep",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#14101F",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.podium.speak"
+      "bundleIdentifier": "com.voxrep.speak"
     },
     "android": {
-      "package": "com.podium.speak",
-      "versionCode": 1,
+      "package": "com.voxrep.speak",
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#14101F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -30,7 +30,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Podium uses the microphone to record your practice speeches so you can listen back and analyze them. Audio stays on your device."
+          "microphonePermission": "Voxrep uses the microphone to record your practice speeches so you can listen back and analyze them. Audio stays on your device."
         }
       ],
       "expo-font",

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PromptKind } from './data';
+import { AudioAnalysis } from './analysis';
 
 export interface Rubric {
   structure: number;
@@ -25,6 +26,7 @@ export interface Session {
   rubric: Rubric;
   fillers: number;
   score: number;
+  analysis?: AudioAnalysis;
 }
 
 export interface Settings {
@@ -32,9 +34,10 @@ export interface Settings {
   defaultTargetSec: number;
 }
 
-const SESSIONS_KEY = 'podium.sessions.v1';
-const SETTINGS_KEY = 'podium.settings.v1';
-const SEED_KEY = 'podium.seeded.v1';
+const SESSIONS_KEY = 'voxrep.sessions.v1';
+const SETTINGS_KEY = 'voxrep.settings.v1';
+const SEED_KEY = 'voxrep.seeded.v1';
+const OPEN_DAYS_KEY = 'voxrep.opendays.v1';
 
 export const DEFAULT_SETTINGS: Settings = { dailyGoalMin: 10, defaultTargetSec: 90 };
 
@@ -146,9 +149,24 @@ export function dayKey(iso: string): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-export function currentStreak(sessions: Session[]): number {
-  if (sessions.length === 0) return 0;
-  const days = new Set(sessions.map((s) => dayKey(s.dateISO)));
+export async function recordOpenDay(): Promise<string[]> {
+  const today = dayKey(new Date().toISOString());
+  try {
+    const raw = await AsyncStorage.getItem(OPEN_DAYS_KEY);
+    const days: string[] = raw ? JSON.parse(raw) : [];
+    if (!days.includes(today)) {
+      days.push(today);
+      await AsyncStorage.setItem(OPEN_DAYS_KEY, JSON.stringify(days.slice(-500)));
+    }
+    return days;
+  } catch {
+    return [today];
+  }
+}
+
+// Streaks count real consecutive days the app was opened, never seeded demo data.
+export function currentStreak(openDays: string[]): number {
+  const days = new Set(openDays);
   let streak = 0;
   const cursor = new Date();
   if (!days.has(dayKey(cursor.toISOString()))) cursor.setDate(cursor.getDate() - 1);

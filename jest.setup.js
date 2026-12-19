@@ -62,7 +62,7 @@ jest.mock('expo-audio', () => {
     record: jest.fn(),
     pause: jest.fn(),
     stop: jest.fn(async () => {}),
-    uri: 'file:///tmp/podium-test.m4a',
+    uri: 'file:///tmp/voxrep-test.m4a',
     isRecording: false,
   };
   return {

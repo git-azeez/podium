@@ -5,6 +5,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { C, F, fmtClock, fmtDate, scoreTone, skillColors, t } from '../theme';
 import { frameworkById } from '../data';
 import { Rubric, Session, computeScore } from '../store';
+import AnalysisPanel from './AnalysisPanel';
 import { Card, GhostButton, PrimaryButton, ProgressBar, ScoreRing, SectionLabel, Stepper, Tag } from './ui';
 import { CloseIcon, PauseIcon, PlayIcon } from './icons';
 
@@ -97,6 +98,13 @@ export default function SessionDetail({ session, onClose, onUpdate }: Props) {
               <>
                 <SectionLabel>Recording</SectionLabel>
                 <Playback uri={session.audioUri} fallbackSec={session.spokenSec} />
+              </>
+            ) : null}
+
+            {session.analysis ? (
+              <>
+                <SectionLabel>Audio analysis</SectionLabel>
+                <AnalysisPanel analysis={session.analysis} />
               </>
             ) : null}
 

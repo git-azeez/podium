@@ -3,18 +3,19 @@ import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { C, F, fmtClock, fmtDate, scoreTone, shadow, t } from '../theme';
 import { FRAMEWORKS, PROMPTS, Prompt, PromptKind } from '../data';
-import { Session, Settings, currentStreak, todayMinutes } from '../store';
+import { Session, Settings, todayMinutes } from '../store';
 import { Card, ProgressBar, SectionLabel, Tag } from '../components/ui';
 import { BoltIcon, FlameIcon, MicIcon, NoteIcon, ShuffleIcon } from '../components/icons';
 
 interface Props {
   sessions: Session[];
   settings: Settings;
+  streak: number;
   onStart: (mode: PromptKind | 'any', prompt?: Prompt, frameworkId?: string) => void;
   onOpenSession: (s: Session) => void;
 }
 
-export default function HomeScreen({ sessions, settings, onStart, onOpenSession }: Props) {
+export default function HomeScreen({ sessions, settings, streak, onStart, onOpenSession }: Props) {
   const dayIndex = useMemo(() => {
     const now = new Date();
     const start = new Date(now.getFullYear(), 0, 0);
@@ -23,7 +24,6 @@ export default function HomeScreen({ sessions, settings, onStart, onOpenSession 
   const [sparkOffset, setSparkOffset] = useState(0);
   const sparkPool = useMemo(() => PROMPTS.filter((p) => p.kind !== 'drill'), []);
   const spark = sparkPool[(dayIndex + sparkOffset) % sparkPool.length];
-  const streak = currentStreak(sessions);
   const todayMin = todayMinutes(sessions);
   const goalFrac = settings.dailyGoalMin > 0 ? todayMin / settings.dailyGoalMin : 0;
   const recent = sessions.slice(0, 3);
@@ -35,7 +35,7 @@ export default function HomeScreen({ sessions, settings, onStart, onOpenSession 
           <View style={styles.logoDot}>
             <MicIcon size={16} color="#FFF" strokeWidth={2.2} />
           </View>
-          <Text style={styles.logoText}>PODIUM</Text>
+          <Text style={styles.logoText}>VOXREP</Text>
         </View>
         <View style={[styles.streakChip, streak > 0 && { borderColor: C.amber + '66', backgroundColor: C.amber + '1A' }]}>
           <FlameIcon size={15} color={streak > 0 ? C.amber : C.textFaint} />
